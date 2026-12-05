@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-App für lokale Dokumentenscans über einen vorhandenen scanservjs-Server: Mehrseiten-PDFs, Vorschau, manuelle Dateinamen und optionale KI-Namensvorschläge über die vorhandene OpenAI-Anbindung in Home Assistant.
 
-Optional stehen am kompatiblen HP-Drucker die Ziele **HA Dokumente** und **HA Lexware** bereit. Dokumente werden als Entwurf übernommen; Lexware verwendet die separat eingerichtete Lexware-Upload-App für den direkten Belegupload.
+Optional stehen am kompatiblen HP-Drucker die Ziele **Dokumente** und **Lexware** bereit. Dokumente werden als Entwurf übernommen; Lexware verwendet die separat eingerichtete Lexware-Upload-App für den direkten Belegupload.
 
 ## Installation und Updates
 
@@ -20,7 +20,7 @@ Eine bestehende lokale App hat eine andere App-Identität als die Repository-App
 
 ## Datenschutz
 
-Scans und Entwürfe bleiben im privaten App-Datenspeicher, PDFs im konfigurierten lokalen Archiv. Nur die ausdrücklich angeforderte KI-Benennung übermittelt erkannten Dokumenttext an die konfigurierte KI. Das Druckerziel **HA Lexware** lädt den gestarteten Beleg über die vorhandene Lexware-App hoch. Ein Scan wird ausschließlich durch einen neuen Benutzerauftrag ausgelöst; unklare Ergebnisse werden nicht automatisch wiederholt.
+Scans und Entwürfe bleiben im privaten App-Datenspeicher, PDFs im konfigurierten lokalen Archiv. Nur die ausdrücklich angeforderte KI-Benennung übermittelt erkannten Dokumenttext an die konfigurierte KI. Das Druckerziel **Lexware** lädt den gestarteten Beleg über die vorhandene Lexware-App hoch. Ein Scan wird ausschließlich durch einen neuen Benutzerauftrag ausgelöst; unklare Ergebnisse werden nicht automatisch wiederholt.
 
 ## Entwicklung
 

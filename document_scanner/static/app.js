@@ -220,7 +220,7 @@
     if (panelInfo) {
       panelInfo.hidden = !state.hpPanel?.enabled;
       panelInfo.textContent = state.hpPanel?.listener?.ready
-        ? "Am Drucker: HA Dokumente erstellt einen Entwurf. HA Lexware scannt und lädt den Beleg direkt hoch."
+        ? "Am Drucker: Dokumente erstellt einen Entwurf. Lexware scannt und lädt den Beleg direkt hoch."
         : "Die Verbindung zur Scantaste am Drucker wird hergestellt. Scannen in dieser App bleibt separat verfügbar.";
       const panelError = state.hpPanel?.lexware?.error || state.hpPanel?.recent_events?.[0]?.error;
       if (typeof panelError === "string" && panelError) panelInfo.textContent = `Scantaste: ${panelError}`;

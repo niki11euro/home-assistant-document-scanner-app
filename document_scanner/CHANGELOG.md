@@ -1,3 +1,9 @@
+# 0.2.2 — 5. Dezember 2026
+
+- Die Computerauswahl am HP Deskjet 3050A zeigt kurze, unterschiedliche Zielnamen: Dokumente und Lexware.
+- Die interne Eigentümerkennung bleibt getrennt vom sichtbaren Computernamen, damit ausschließlich eigene Ziele verwaltet werden.
+- Bereits registrierte eigene Ziele werden kontrolliert übernommen; fremde Ziele bleiben erhalten.
+
 # 0.2.1 — 5. Dezember 2026
 
 - Einmaliger, ausdrücklich gestarteter Datenexport und geprüfter Import für den Wechsel von einer lokalen App zur offiziellen Repository-App.

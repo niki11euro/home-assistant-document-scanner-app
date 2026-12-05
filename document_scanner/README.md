@@ -22,9 +22,9 @@ Die KI-Funktion verwendet `ai_task.openai_ai_task_general_api` über die vorhand
 
 ## Scantaste am HP-Drucker
 
-Optional registriert die App zwei lokale Scan-Ziele: **HA Dokumente** und **HA Lexware**. Der Mac und HP ePrint werden dafür nicht benötigt. Nur ein neues, zum eigenen Ziel gehörendes Scan-Ereignis mit bestätigter Auswahl startet einen Auftrag. Neustarts und Wiederverbindungen übernehmen alte Ereignisse ausschließlich als Ausgangsstand; sie starten keinen Scan.
+Optional registriert die App zwei lokale Scan-Ziele: **Dokumente** und **Lexware**. Der Mac und HP ePrint werden dafür nicht benötigt. Nur ein neues, zum eigenen Ziel gehörendes Scan-Ereignis mit bestätigter Auswahl startet einen Auftrag. Neustarts und Wiederverbindungen übernehmen alte Ereignisse ausschließlich als Ausgangsstand; sie starten keinen Scan.
 
-**HA Dokumente** erstellt pro Tastendruck einen neuen Entwurf mit einer Seite. Weitere Seiten ergänzt man in der App, anschließend vergibt man einen Namen oder fordert ausdrücklich einen KI-Vorschlag an und speichert. **HA Lexware** verwendet den vorhandenen Ablauf der Lexware-App für einen einzelnen Beleg mit direktem Upload. Die lokale API benötigt einen eigenen App-Zugang, keinen kopierten Lexware-Anbieterschlüssel. Beide Scanprofile bleiben getrennt konfiguriert.
+**Dokumente** erstellt pro Tastendruck einen neuen Entwurf mit einer Seite. Weitere Seiten ergänzt man in der App, anschließend vergibt man einen Namen oder fordert ausdrücklich einen KI-Vorschlag an und speichert. **Lexware** verwendet den vorhandenen Ablauf der Lexware-App für einen einzelnen Beleg mit direktem Upload. Die lokale API benötigt einen eigenen App-Zugang, keinen kopierten Lexware-Anbieterschlüssel. Beide Scanprofile bleiben getrennt konfiguriert.
 
 Anfragen während eines laufenden Vorgangs werden abgewiesen, nicht für später vorgemerkt. Scan- oder Uploadversuche werden bei unklarem Ausgang niemals automatisch wiederholt. Beide Oberflächen weiterhin nicht gleichzeitig für denselben Scanner verwenden; ein nahezu zeitgleicher Start in der separaten Lexware-Oberfläche lässt sich allein durch diese App nicht vollständig ausschließen. Die HP-Anbindung gibt keinen zusätzlichen Port frei.
 

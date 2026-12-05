@@ -127,7 +127,23 @@ class WalkupListener:
         return prefix + canonical
 
     def _hostname(self, key):
-        return f"ha-scan-{self._owner.hex[:16]}-{key}"
+        # The Deskjet 3050A displays Hostname, not dd:Name, in its computer
+        # picker. Keep that label short; ownership lives in dd:Name instead.
+        return {"documents": "Dokumente", "lexware": "Lexware"}.get(key, key)
+
+    def _registration_name(self, key):
+        # HP accepts at most 31 ASCII characters here. The owner marker also
+        # reconciles a successful POST whose response was lost, without
+        # adopting a different receiver with the same visible computer name.
+        friendly = self.destinations[key][:12].rstrip()
+        return f"{friendly} [{self._owner.hex[:16]}]"
+
+    def _legacy_matches(self, item, key):
+        # A legacy hostname alone is not proof: migration may delete only the
+        # exact resource previously recorded by this installation.
+        return (item["path"] == self._owned.get(key)
+                and item["name"] == self.destinations[key]
+                and item["hostname"].casefold() == f"ha-scan-{self._owner.hex[:16]}-{key}")
 
     def _load_state(self):
         if self.state_path.exists():
@@ -217,22 +233,32 @@ class WalkupListener:
         return found
 
     def _matches(self, item, key):
-        return (item["name"] == self.destinations[key]
-                and (item["hostname"] == self._hostname(key)
-                     or (not item["hostname"] and self._owned.get(key) == item["path"])))
+        return (item["name"] == self._registration_name(key)
+                and item["hostname"].casefold() == self._hostname(key).casefold())
 
     def _registration_xml(self, key):
         root = ET.Element("WalkupScanDestination", {"xmlns": WALKUP_NS,
             "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
             "xsi:schemaLocation": WALKUP_NS + " WalkupScanDestinations.xsd"})
         ET.SubElement(root, "Hostname", {"xmlns": HOST_NS}).text = self._hostname(key)
-        ET.SubElement(root, "Name", {"xmlns": DD_NS}).text = self.destinations[key]
+        ET.SubElement(root, "Name", {"xmlns": DD_NS}).text = self._registration_name(key)
         ET.SubElement(root, "LinkType").text = "Network"
         return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
     async def _ensure_destinations(self):
         listed = await self._listed()
         for key in self.destinations:
+            legacy = [item for item in listed if self._legacy_matches(item, key)]
+            if len(legacy) > 1:
+                raise WalkupError("duplicate_legacy_destination")
+            if legacy:
+                old_path = legacy[0]["path"]
+                status, _, _ = await self._request("DELETE", old_path)
+                if status not in (200, 202, 204, 404):
+                    raise WalkupError("legacy_destination_removal_failed")
+                listed = await self._listed()
+                if any(item["path"] == old_path for item in listed):
+                    raise WalkupError("legacy_destination_removal_unconfirmed")
             matches = [item for item in listed if self._matches(item, key)]
             if len(matches) > 1:
                 raise WalkupError("duplicate_owned_destination")
@@ -256,7 +282,8 @@ class WalkupListener:
     async def _unregister_owned(self):
         listed = await self._listed()
         for key, path in self._owned.items():
-            if any(item["path"] == path and self._matches(item, key) for item in listed):
+            if any(item["path"] == path and (self._matches(item, key) or self._legacy_matches(item, key))
+                   for item in listed):
                 await self._request("DELETE", path, timeout=2)
 
     def _remember(self, token):

@@ -39,6 +39,7 @@ class PrinterTests(unittest.IsolatedAsyncioTestCase):
         self.drop_post_response = False
         self.changed_event_on_post = None
         self.selection_confirmed = True
+        self.ignore_delete = False
         app = web.Application()
         app.router.add_route("*", "/{tail:.*}", self.handle)
         self.server = TestServer(app)
@@ -110,7 +111,8 @@ class PrinterTests(unittest.IsolatedAsyncioTestCase):
             return web.Response(body=ET.tostring(node))
         if request.method == "DELETE" and request.path in self.destinations:
             self.deletes.append(request.path)
-            del self.destinations[request.path]
+            if not self.ignore_delete:
+                del self.destinations[request.path]
             return web.Response(status=204)
         return web.Response(status=404)
 
@@ -144,6 +146,105 @@ class PrinterTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(path in (DESTINATIONS, EVENTS)
                             or (method == "GET" and path in self.listener._owned.values())
                             for method, path in self.calls))
+
+    async def test_visible_hostnames_are_short_distinct_and_ownership_names_are_scoped(self):
+        await self.connect_without_task()
+        entries = [self.destinations[self.listener._owned[key]] for key in ("documents", "lexware")]
+        self.assertEqual([hostname for _, hostname in entries], ["Dokumente", "Lexware"])
+        for key, (name, hostname) in zip(("documents", "lexware"), entries):
+            self.assertTrue(name.endswith("[" + self.listener._owner.hex[:16] + "]"))
+            self.assertLessEqual(len(name), 31)
+            self.assertTrue(name.isascii())
+            self.assertNotIn(self.listener._owner.hex[:16], hostname)
+        other = WalkupListener(self.base, self.listener.destinations, self.callback,
+                               state_path=Path(self.temp.name) / "other.json")
+        self.assertEqual(other._hostname("documents"), "Dokumente")
+        self.assertNotEqual(other._registration_name("documents"), self.listener._registration_name("documents"))
+        # Status labels stay readable and never expose the internal owner tag.
+        self.assertEqual([entry["name"] for entry in self.listener.health()["destinations"]],
+                         ["HA Dokumente", "HA Lexware"])
+
+    async def test_long_friendly_name_keeps_owner_marker_within_hp_limit(self):
+        listener = WalkupListener(self.base, {"documents": "D" * 32}, self.callback,
+                                  state_path=Path(self.temp.name) / "long-name.json")
+        name = listener._registration_name("documents")
+        self.assertEqual(len(name), 31)
+        self.assertTrue(name.endswith("[" + listener._owner.hex[:16] + "]"))
+
+    async def test_printer_hostname_case_normalization_keeps_existing_targets(self):
+        await self.connect_without_task()
+        original = dict(self.listener._owned)
+        self.destinations = {path: (name, hostname.upper())
+                             for path, (name, hostname) in self.destinations.items()}
+        await self.listener._ensure_destinations()
+        self.assertEqual(self.listener._owned, original)
+        self.assertEqual(self.posts, 2)
+        self.assertEqual(self.deletes, [])
+
+    async def test_matching_visible_computer_names_do_not_adopt_or_delete_foreign_targets(self):
+        foreign_paths = [DESTINATIONS + "/" + str(uuid.uuid4()) for _ in range(2)]
+        other = WalkupListener(self.base, self.listener.destinations, self.callback,
+                               state_path=Path(self.temp.name) / "another-owner.json")
+        self.destinations[foreign_paths[0]] = ("HA Dokumente", "Dokumente")
+        self.destinations[foreign_paths[1]] = (other._registration_name("documents"), "Dokumente")
+        await self.connect_without_task()
+        self.assertNotIn(self.listener._owned["documents"], foreign_paths)
+        self.assertEqual(self.posts, 2)
+        self.assertEqual(self.deletes, [])
+        owned = set(self.listener._owned.values())
+        await self.listener.stop()
+        self.assertEqual(set(self.deletes), owned)
+        self.assertTrue(all(path in self.destinations for path in foreign_paths))
+
+    async def test_legacy_migration_removes_only_exactly_recorded_owned_resources(self):
+        legacy = {}
+        for key, name in self.listener.destinations.items():
+            path = DESTINATIONS + "/" + str(uuid.uuid4())
+            legacy[key] = path
+            self.destinations[path] = (name, f"ha-scan-{self.listener._owner.hex[:16]}-{key}")
+        self.listener._owned.update(legacy)
+        self.listener._save_state()
+        # Even the same old owner text at another URI is not enough to claim it.
+        foreign = DESTINATIONS + "/" + str(uuid.uuid4())
+        self.destinations[foreign] = (self.listener.destinations["documents"],
+            f"ha-scan-{self.listener._owner.hex[:16]}-documents")
+        await self.connect_without_task()
+        self.assertEqual(set(self.deletes), set(legacy.values()))
+        self.assertIn(foreign, self.destinations)
+        self.assertEqual(self.posts, 2)
+        self.assertTrue(all(self.listener._owned[key] != path for key, path in legacy.items()))
+        self.assertEqual([self.destinations[self.listener._owned[key]][1]
+                          for key in ("documents", "lexware")], ["Dokumente", "Lexware"])
+        stored = json.loads(self.path.read_text())
+        self.assertEqual(stored["destinations"], self.listener._owned)
+
+    async def test_changed_legacy_ownership_at_cached_uri_is_not_deleted(self):
+        for mismatch in ("name", "hostname"):
+            with self.subTest(mismatch=mismatch):
+                path = DESTINATIONS + "/" + str(uuid.uuid4())
+                self.listener._owned["documents"] = path
+                name = "HA Dokumente" if mismatch != "name" else "Foreign computer"
+                hostname = (f"ha-scan-{self.listener._owner.hex[:16]}-documents"
+                            if mismatch != "hostname" else "somebody-else")
+                self.destinations[path] = (name, hostname)
+                if self.listener._session is None:
+                    self.listener._session = aiohttp.ClientSession()
+                await self.listener._ensure_destinations()
+                self.assertIn(path, self.destinations)
+                self.assertNotIn(path, self.deletes)
+                self.assertNotEqual(self.listener._owned["documents"], path)
+
+    async def test_unconfirmed_legacy_deletion_never_registers_a_second_target(self):
+        path = DESTINATIONS + "/" + str(uuid.uuid4())
+        self.listener._owned["documents"] = path
+        self.destinations[path] = ("HA Dokumente", f"ha-scan-{self.listener._owner.hex[:16]}-documents")
+        self.ignore_delete = True
+        self.listener._session = aiohttp.ClientSession()
+        with self.assertRaisesRegex(WalkupError, "legacy_destination_removal_unconfirmed"):
+            await self.listener._ensure_destinations()
+        self.assertEqual(self.posts, 0)
+        self.assertEqual(self.listener._owned["documents"], path)
+        self.assertEqual(self.deletes, [path])
 
     async def test_startup_and_registration_window_events_are_not_replayed(self):
         stale = DESTINATIONS + "/" + str(uuid.uuid4())
