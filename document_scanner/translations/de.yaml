@@ -1,0 +1,34 @@
+configuration:
+  scanner_url:
+    name: Interne Adresse des Scanservers
+  scanner_device_id:
+    name: Exakte Scannerkennung
+  scan_enabled:
+    name: Scannen freigeben
+    description: Scans über die Oberfläche und das freigegebene Druckerziel erlauben.
+  scan_resolution:
+    name: Scan-Auflösung
+    description: 200 dpi für schnellere Dokumentenscans oder 300 dpi für besonders feine Details.
+  ai_enabled:
+    name: KI-Namensvorschläge freigeben
+    description: Dokumenttext erst nach Klick auf den KI-Button über die vorhandene OpenAI-Anbindung auswerten.
+  ai_entity_id:
+    name: Vorhandene KI-Aufgabe in Home Assistant
+  min_free_mb:
+    name: Mindestreserve auf dem Speicher in MB
+  hp_panel_enabled:
+    name: Scantaste am HP-Drucker aktivieren
+    description: Die Ziele HA Dokumente und HA Lexware am Drucker bereitstellen. Nur ein neuer Tastendruck startet einen Auftrag.
+  hp_printer_url:
+    name: Lokale Adresse des HP-Druckers
+  lexware_bridge_url:
+    name: Interne Adresse der Lexware-App
+  lexware_bridge_token:
+    name: Interner Zugang zur Lexware-App
+    description: Eigener lokaler App-Zugang; kein Lexware-API-Schlüssel.
+  migration_import_file:
+    name: Einmalige Datenübernahme – Transportdatei
+    description: Nur beim kontrollierten Wechsel von der lokalen App verwenden; nach verifizierter Übernahme leeren.
+  migration_import_sha256:
+    name: Einmalige Datenübernahme – bestätigte Prüfsumme
+    description: SHA-256 des ausdrücklich erstellten Exports; keine Zugangsdaten.

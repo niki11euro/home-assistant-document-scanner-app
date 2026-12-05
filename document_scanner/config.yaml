@@ -1,0 +1,51 @@
+name: Dokumente
+version: 0.2.1
+slug: private_document_scanner
+description: Private Dokumente scannen, benennen und als PDF im eigenen Dokumentenordner ablegen.
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: manual
+init: true
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:file-document-multiple-outline
+panel_admin: true
+homeassistant_api: true
+hassio_api: false
+host_network: false
+full_access: false
+apparmor: true
+backup: cold
+map:
+  - type: share
+    read_only: false
+options:
+  scanner_url: http://172.30.32.1:8080
+  scanner_device_id: ''
+  scan_enabled: false
+  scan_resolution: 300
+  ai_enabled: true
+  ai_entity_id: ai_task.openai_ai_task_general_api
+  min_free_mb: 512
+  hp_panel_enabled: false
+  hp_printer_url: ''
+  lexware_bridge_url: http://103bca87-lexware-upload-bridge:8099
+  lexware_bridge_token: ''
+  migration_import_file: ''
+  migration_import_sha256: ''
+schema:
+  scanner_url: str
+  scanner_device_id: str
+  scan_enabled: bool
+  scan_resolution: int(200,300)
+  ai_enabled: bool
+  ai_entity_id: str
+  min_free_mb: int(128,100000)
+  hp_panel_enabled: bool
+  hp_printer_url: str
+  lexware_bridge_url: str
+  lexware_bridge_token: password
+  migration_import_file: str
+  migration_import_sha256: str

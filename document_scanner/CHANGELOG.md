@@ -1,0 +1,38 @@
+# 0.2.1 — 5. Dezember 2026
+
+- Einmaliger, ausdrücklich gestarteter Datenexport und geprüfter Import für den Wechsel von einer lokalen App zur offiziellen Repository-App.
+- Konsistentes SQLite-Abbild und vorhandene Seiten bleiben erhalten; Optionen, Zugangsdaten und Schlüssel werden nicht exportiert.
+- Import ausschließlich in eine leere Ziel-App, mit bestätigter SHA-256-Prüfsumme, Dateiliste und Rückweg zur unveränderten alten App.
+- Der Wechsel benötigt keinen zusätzlichen Update-Dienst; künftige Versionen werden über Home Assistants normalen App-Updateweg installiert.
+
+# 0.2.0 — 5. Dezember 2026
+
+- Optionale lokale HP-Scanziele HA Dokumente und HA Lexware; vorhandene Scan-Abläufe bleiben getrennt.
+- Dokumente vom Drucker erscheinen als Entwurf, Lexware-Belege werden durch die vorhandene App direkt hochgeladen.
+- Persistente Ereigniszuordnung, keine Wiederholung alter Ereignisse nach Neustart und keine automatischen Scan-/Upload-Wiederholungen.
+- 300 dpi als Standard, bestehende DPI-Metadaten und gespeicherte PDFs bleiben erhalten.
+- Druckerstatus in der Oberfläche; nur Statusabfragen während die Seite sichtbar ist.
+
+# 0.1.3 — 5. Dezember 2026
+
+- Neue Dokumentseiten werden auf Wunsch mit 200 statt 300 dpi gescannt; Farbe und JPEG-Qualität bleiben unverändert.
+- Die Auflösung wird pro neuer Seite gespeichert. Ältere Seiten werden weiterhin als 300 dpi behandelt; PDF-Seitengröße und Texterkennung berücksichtigen die jeweilige Auflösung.
+- Vorhandene gespeicherte PDFs bleiben unverändert.
+
+# 0.1.2 — 5. Dezember 2026
+
+- Eine gemeinsame Liste „Deine Dokumente“ unter dem Scan- und Benennungsbereich ersetzt die beiden bisherigen Übersichten.
+- Gespeicherte PDFs und befüllte Entwürfe erscheinen gemeinsam, neueste zuerst, ohne zusätzliche Sechserbegrenzung.
+- Fertige Scans werden während eines aktiven Auftrags früher angezeigt: Statusprüfung alle 0,7 statt 1,8 Sekunden.
+
+# 0.1.1 — 4. Dezember 2026
+
+- Letzte Scans stehen direkt oben in der Oberfläche, einschließlich noch nicht gespeicherter Entwürfe.
+- Gespeicherte PDFs lassen sich dort direkt öffnen und herunterladen; Entwürfe gezielt weiterbearbeiten.
+- Die Speicherbestätigung enthält einen direkten PDF-Link.
+- Beim erneuten Öffnen wird ein Entwurf mit Seiten gegenüber einem leeren Entwurf bevorzugt.
+- Das Erstellungsdatum stammt aus den bereits gespeicherten Auftragsdaten. Datenbankformat und PDF-Dateien bleiben erhalten.
+
+# 0.1.0 — 3. Dezember 2026
+
+- Private Scanoberfläche mit mehreren Seiten, bearbeitbaren Dateinamen, optionalem KI-Vorschlag und lokaler PDF-Ablage.

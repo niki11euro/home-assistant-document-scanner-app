@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Dokumente</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">PRIVATE ABLAGE</p>
+        <h1>Dokumente<span class="title-dot" aria-hidden="true">.</span></h1>
+        <p class="intro">Scannen, benennen und ablegen.</p>
+      </div>
+      <div class="header-actions">
+        <span id="connection-status" class="status-pill" role="status">Wird geladen</span>
+        <button id="refresh-button" class="button quiet" type="button">Status prüfen</button>
+      </div>
+    </header>
+
+    <p id="hp-panel-status" class="intro" role="status" hidden></p>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+      <p id="notice-text"></p>
+      <a id="notice-open" class="button small" target="_blank" rel="noopener" hidden>Gespeichertes PDF öffnen</a>
+      <button id="resume-button" class="button small" type="button" hidden>Auftrag abgleichen</button>
+    </div>
+
+    <div id="workspace" class="workspace">
+      <section class="card preview-card" aria-labelledby="draft-heading">
+        <div class="section-heading">
+          <div>
+            <p class="step">01 · SCANNEN</p>
+            <h2 id="draft-heading">Dein Dokument</h2>
+          </div>
+          <span id="page-count" class="count">Keine Seiten</span>
+        </div>
+
+        <div id="draft-picker-wrap" class="draft-picker" hidden>
+          <label for="draft-picker">Ungespeichertes Dokument</label>
+          <select id="draft-picker"></select>
+        </div>
+
+        <div id="page-preview" class="page-preview">
+          <div id="empty-preview" class="empty-preview">
+            <svg viewBox="0 0 64 72" width="64" height="72" aria-hidden="true"><path d="M12 3h26l14 14v52H12z"/><path d="M38 3v15h14M21 31h22M21 40h22M21 49h14"/></svg>
+            <h3>Eine Seite auflegen.</h3>
+            <p>Starte den Scan. Weitere Seiten kannst du danach ergänzen.</p>
+          </div>
+          <img id="preview-image" alt="" hidden>
+          <span id="scan-indicator" class="scan-indicator" role="status" hidden><span class="spinner" aria-hidden="true"></span> Seite wird gescannt</span>
+        </div>
+        <nav id="page-thumbnails" class="page-thumbnails" aria-label="Gescannte Seiten" hidden></nav>
+        <p id="preview-error" class="field-note error-text" hidden>Die Vorschau konnte nicht geladen werden. Prüfe den Status erneut.</p>
+
+        <div class="scan-actions">
+          <button id="scan-button" class="button primary" type="button" disabled><span aria-hidden="true">＋</span> <span id="scan-button-label">Dokument scannen</span></button>
+          <button id="add-page-button" class="button" type="button" hidden disabled>Weitere Seite</button>
+        </div>
+        <p id="scan-hint" class="field-note">Die Vorschau erscheint nach dem Scan.</p>
+      </section>
+
+      <section class="card name-card" aria-labelledby="name-heading">
+        <div class="section-heading">
+          <div>
+            <p class="step">02 · ABLEGEN</p>
+            <h2 id="name-heading">Ein passender Name</h2>
+          </div>
+        </div>
+        <form id="save-form">
+          <label for="filename">Dateiname</label>
+          <input id="filename" name="filename" type="text" maxlength="180" autocomplete="off" spellcheck="false" placeholder="2026-12-03_Versicherung.pdf" disabled>
+          <p class="field-note">Du kannst den Namen vor dem Speichern frei ändern.</p>
+
+          <div id="ai-section" class="ai-section" hidden>
+            <button id="suggest-button" class="button ai-button" type="button" disabled><span aria-hidden="true">✦</span> <span id="suggest-button-label">KI-Namen vorschlagen</span></button>
+            <p class="field-note">Optional: Für den Vorschlag wird der Dokumentinhalt an die eingerichtete KI gesendet.</p>
+            <div id="suggestion-box" class="suggestion-box" hidden>
+              <span class="suggestion-label">Namensvorschlag</span>
+              <p id="suggestion-text"></p>
+              <button id="apply-suggestion-button" class="text-button" type="button">Übernehmen</button>
+            </div>
+          </div>
+
+          <div class="save-area">
+            <button id="save-button" class="button primary save-button" type="submit" disabled>Als PDF speichern <span aria-hidden="true">↗</span></button>
+            <p id="save-hint" class="field-note">Erst mit „Speichern“ wird das PDF in deiner Ablage gespeichert.</p>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section id="document-library" class="card library" aria-labelledby="library-heading">
+      <div class="section-heading">
+        <div>
+          <p class="step">DEINE ABLAGE</p>
+          <h2 id="library-heading">Deine Dokumente</h2>
+        </div>
+        <span id="document-count" class="count">0 Dokumente</span>
+      </div>
+      <p class="field-note">Gespeicherte PDFs liegen in Privat/Dokumente auf Home Assistant.</p>
+      <p id="library-empty" class="library-empty">Deine gescannten Dokumente erscheinen hier – auch bevor du sie speicherst.</p>
+      <div id="document-list"></div>
+    </section>
+  </main>
+
+  <dialog id="pdf-dialog" class="pdf-dialog">
+    <div class="dialog-header">
+      <h2 id="pdf-title">Dokumentvorschau</h2>
+      <button id="close-preview-button" class="button small" type="button">Schließen</button>
+    </div>
+    <div class="dialog-actions">
+      <a id="pdf-download" class="button primary" download>PDF herunterladen</a>
+      <a id="pdf-open" class="button" target="_blank" rel="noopener">PDF öffnen</a>
+    </div>
+    <iframe id="pdf-frame" title="PDF-Vorschau"></iframe>
+    <p class="field-note dialog-note">Wird keine Vorschau angezeigt, kannst du das PDF herunterladen.</p>
+  </dialog>
+</body>
+</html>
