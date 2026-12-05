@@ -7,6 +7,6 @@ RUN apt-get update \
 WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
-COPY backend.py run.py hp_walkup.py hp_panel.py lexware_bridge_client.py migration.py ./
+COPY backend.py run.py hp_walkup.py hp_panel.py lexware_bridge_client.py migration.py naming.py ./
 COPY static ./static
 CMD ["python", "-B", "run.py"]

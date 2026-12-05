@@ -40,6 +40,7 @@ SCHEMA = {
     "page_settings": ("page_id", "dpi"),
     "requests": ("id", "kind", "job_id"),
     "panel_events": ("request_id", "target", "status", "job_id", "error", "created"),
+    "panel_document_sessions": ("job_id", "phase", "deadline", "error", "updated"),
 }
 
 
@@ -226,6 +227,26 @@ def _database(path):
                     _id(row["job_id"])
                 if row["target"] not in {"documents", "lexware"} or row["status"] in {"accepted", "running"}:
                     raise MigrationError("Ein Druckerauftrag ist noch nicht abgeschlossen. Umzug später erneut starten.")
+        if "panel_document_sessions" in tables:
+            for row in connection.execute("SELECT * FROM panel_document_sessions"):
+                _id(row["job_id"])
+                if (row["job_id"] not in job_ids
+                        or row["phase"] not in {"collecting", "scanning", "finalizing", "needs_review", "saved"}
+                        or type(row["updated"]) not in {int, float}
+                        or not math.isfinite(row["updated"]) or row["updated"] < 0
+                        or (row["error"] is not None and not isinstance(row["error"], str))):
+                    _fail()
+                deadline = row["deadline"]
+                if row["phase"] in {"collecting", "scanning"}:
+                    if deadline is not None and (type(deadline) not in {int, float}
+                            or not math.isfinite(deadline) or deadline < 0):
+                        _fail()
+                    if row["phase"] == "collecting" and deadline is None:
+                        _fail()
+                elif deadline is not None:
+                    _fail()
+                if row["phase"] in {"scanning", "finalizing"}:
+                    raise MigrationError("Eine Drucker-Dokumentsitzung wird noch verarbeitet. Umzug nach Abschluss starten.")
         return {"job_count": len(jobs), "page_count": len(pages),
                 "job_ids": sorted(job_ids), "allowed": allowed, "required": required}
     except sqlite3.Error:

@@ -1,5 +1,5 @@
 name: Dokumente
-version: 0.2.2
+version: 0.3.0
 slug: private_document_scanner
 description: Private Dokumente scannen, benennen und als PDF im eigenen Dokumentenordner ablegen.
 url: https://github.com/niki11euro/home-assistant-document-scanner-app

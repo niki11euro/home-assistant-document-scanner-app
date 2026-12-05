@@ -79,6 +79,12 @@ class MigrationTests(unittest.TestCase):
     def export(self):
         return migration.export_state(self.state)
 
+    def session_table(self):
+        self.db.execute("""CREATE TABLE panel_document_sessions(
+            job_id TEXT PRIMARY KEY, phase TEXT NOT NULL, deadline REAL,
+            error TEXT, updated REAL NOT NULL)""")
+        self.db.commit()
+
     def rewrite(self, result, transform):
         path = self.share / result["filename"]
         with tarfile.open(path, "r:gz") as archive:
@@ -129,6 +135,61 @@ class MigrationTests(unittest.TestCase):
         with sqlite3.connect(target / "jobs.sqlite3") as connection:
             self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM pages").fetchone()[0], 3)
+
+    def test_roundtrip_preserves_collecting_and_review_document_sessions(self):
+        self.session_table()
+        expected = [(self.job, "collecting", 1796500060.5, None, 1796500000.5),
+                    (self.empty_job, "needs_review", None, "Interrupted synthetic page", 1796500001.5)]
+        self.db.executemany("INSERT INTO panel_document_sessions VALUES(?,?,?,?,?)", expected)
+        self.db.commit()
+        result = self.export()
+        target = self.new_data()
+        migration.import_state(target, self.share, result["filename"], expected_sha256=result["sha256"])
+        with sqlite3.connect(target / "jobs.sqlite3") as connection:
+            actual = connection.execute("SELECT * FROM panel_document_sessions ORDER BY job_id").fetchall()
+        self.assertEqual(actual, sorted(expected))
+
+    def test_document_sessions_reject_unknown_jobs_phases_and_invalid_times(self):
+        self.session_table()
+        valid = [self.job, "collecting", 1796500060.5, None, 1796500000.5]
+        invalid = [
+            (0, identifier()), (0, "not-a-uuid"), (1, "unexpected"),
+            (2, None), (2, float("inf")), (2, -1), (2, "tomorrow"),
+            (3, b"invalid-blob-error"), (4, float("inf")), (4, -1), (4, "today"),
+        ]
+        for field, value in invalid:
+            with self.subTest(field=field, value=value):
+                self.db.execute("DELETE FROM panel_document_sessions")
+                row = list(valid)
+                row[field] = value
+                self.db.execute("INSERT INTO panel_document_sessions VALUES(?,?,?,?,?)", row)
+                self.db.commit()
+                with self.assertRaises(migration.MigrationError):
+                    self.export()
+
+    def test_document_session_terminal_deadline_and_extra_columns_are_rejected(self):
+        self.session_table()
+        self.db.execute("INSERT INTO panel_document_sessions VALUES(?,?,?,?,?)",
+                        (self.job, "needs_review", 1796500060, None, 1796500000))
+        self.db.commit()
+        with self.assertRaises(migration.MigrationError):
+            self.export()
+        self.db.execute("DELETE FROM panel_document_sessions")
+        self.db.execute("ALTER TABLE panel_document_sessions ADD COLUMN arbitrary_private_data TEXT")
+        self.db.commit()
+        with self.assertRaises(migration.MigrationError):
+            self.export()
+
+    def test_active_document_sessions_require_completion_before_export(self):
+        self.session_table()
+        for phase in ("scanning", "finalizing"):
+            with self.subTest(phase=phase):
+                self.db.execute("DELETE FROM panel_document_sessions")
+                self.db.execute("INSERT INTO panel_document_sessions VALUES(?,?,?,?,?)",
+                                (self.job, phase, None, None, 1796500000))
+                self.db.commit()
+                with self.assertRaisesRegex(migration.MigrationError, "Dokumentsitzung"):
+                    self.export()
 
     def test_exact_export_checksum_is_required_when_supplied(self):
         result = self.export()

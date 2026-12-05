@@ -1,3 +1,12 @@
+# 0.3.0 — 5. Dezember 2026
+
+- Mehrere Scans am Druckerziel Dokumente ergeben eine gemeinsame PDF. Nach jedem erfolgreichen Seitenscan beginnt eine neue 60-Sekunden-Pause bis zum automatischen Abschluss.
+- Ein Wechsel zum Druckerziel Lexware schließt die Dokumentensammlung sofort. KI und PDF werden im Hintergrund verarbeitet, während Lexware unabhängig scannen kann.
+- Automatische KI-Benennung mit präziser Dokumentart, kurzem Absender und optionalem Anlass: maximal 64 Zeichen und 96 UTF-8-Bytes einschließlich .pdf. Unbekannte Angaben und Wiederholungen entfallen.
+- Alle Seiten werden bei der Texterkennung für den Namensvorschlag berücksichtigt. Wenn die KI ausfällt, wird eine vollständige PDF unter einem kurzen eindeutigen Scannamen gespeichert.
+- Persistente Sitzungen überstehen einen Neustart ohne erneute Scans. Fehlerhafte Seiten bleiben zur Prüfung offen; Dateikollisionen überschreiben keine bestehenden PDFs.
+- Manuelle Bearbeitung in der App übernimmt einen gesammelten Entwurf und beendet dessen automatische Speicherung. Gespeicherte PDFs und manuelle Dateinamen bleiben unverändert.
+
 # 0.2.2 — 5. Dezember 2026
 
 - Die Computerauswahl am HP Deskjet 3050A zeigt kurze, unterschiedliche Zielnamen: Dokumente und Lexware.

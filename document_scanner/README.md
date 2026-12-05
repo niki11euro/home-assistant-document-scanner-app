@@ -18,13 +18,23 @@ Die Auflösung wird pro Seite gespeichert. Vorhandene Seiten ohne diese Metadate
 
 Die dauerhafte Ablage ist `/share/Privat/Dokumente`. Die vorhandene Samba-share-App macht diesen Ordner innerhalb ihrer bestehenden `share`-Freigabe auch als Netzlaufwerk erreichbar. Ein eigener Unterordner hat dieselben Samba-Zugriffsrechte wie die bestehende Freigabe und ist keine zusätzliche Sicherungskopie.
 
-Die KI-Funktion verwendet `ai_task.openai_ai_task_general_api` über die vorhandene OpenAI-Integration in Home Assistant. Der OpenAI-Schlüssel wird weder kopiert noch in dieser App gespeichert. Nur ein Klick auf den KI-Button übermittelt lokal erkannten Dokumenttext an die vorhandene Cloud-KI. Ein manueller Name funktioniert auch ohne KI.
+Die KI-Funktion verwendet `ai_task.openai_ai_task_general_api` über die vorhandene OpenAI-Integration in Home Assistant. Der OpenAI-Schlüssel wird weder kopiert noch in dieser App gespeichert. Der KI-Button und der automatische Abschluss einer am Drucker begonnenen Sammlung übermitteln lokal erkannten Text aller Seiten an die vorhandene Cloud-KI. Ein manueller Name funktioniert auch ohne KI.
 
 ## Scantaste am HP-Drucker
 
 Optional registriert die App zwei lokale Scan-Ziele: **Dokumente** und **Lexware**. Der Mac und HP ePrint werden dafür nicht benötigt. Nur ein neues, zum eigenen Ziel gehörendes Scan-Ereignis mit bestätigter Auswahl startet einen Auftrag. Neustarts und Wiederverbindungen übernehmen alte Ereignisse ausschließlich als Ausgangsstand; sie starten keinen Scan.
 
-**Dokumente** erstellt pro Tastendruck einen neuen Entwurf mit einer Seite. Weitere Seiten ergänzt man in der App, anschließend vergibt man einen Namen oder fordert ausdrücklich einen KI-Vorschlag an und speichert. **Lexware** verwendet den vorhandenen Ablauf der Lexware-App für einen einzelnen Beleg mit direktem Upload. Die lokale API benötigt einen eigenen App-Zugang, keinen kopierten Lexware-Anbieterschlüssel. Beide Scanprofile bleiben getrennt konfiguriert.
+**Dokumente** sammelt mehrere Seiten direkt am Drucker: Erste Seite scannen, nächste Seite auflegen und erneut Dokumente wählen. Jeder weitere Scan vor Ablauf von 60 Sekunden nach dem letzten abgeschlossenen Scan ergänzt dasselbe Dokument. Während ein Scan läuft, verstreicht die Abschlussfrist nicht. Nach 60 Sekunden Pause werden alle Seiten automatisch mit einem kurzen KI-Namen als eine PDF gespeichert. Die App muss dabei nicht geöffnet sein.
+
+Ein Wechsel zum Druckerziel **Lexware** schließt die bisherige Dokumentensammlung sofort, auch vor Ablauf der Minute. OCR, KI-Benennung und PDF-Speicherung laufen unabhängig im Hintergrund, sodass der Lexware-Scan nicht auf die KI warten muss. Der nächste Dokumente-Scan beginnt danach ein neues Dokument.
+
+KI-Namen folgen dem Muster `Dokumentdatum_Dokumentart_Absender_Anlass.pdf`, soweit die Angaben tatsächlich erkennbar und zur Unterscheidung nötig sind. Maximal 64 Zeichen und 96 UTF-8-Bytes einschließlich `.pdf`; fehlende Angaben und Wiederholungen entfallen. Beispiel: `2026-12-05_Gewerbeummeldung_Gemeinde.pdf`. Bei nicht verfügbarer KI wird die vollständige PDF unter `Scan_YYYY-MM-DD_HHMMSS.pdf` gesichert. Gleiche Namen erhalten einen kurzen Zählzusatz, bestehende Dateien bleiben unangetastet.
+
+Fehlerhafte oder unterbrochene Seitenscans werden nicht still als vollständiges Dokument gespeichert. Die vorhandenen Seiten bleiben als Entwurf zur Prüfung erhalten. Ein Neustart wiederholt keinen Scan; fertig erfasste Sammlungen können ihren Abschluss fortsetzen. Bereits vor dieser Version bestehende manuelle Entwürfe werden nicht automatisch verarbeitet.
+
+Wer einen gesammelten Drucker-Entwurf in der App aktiv bearbeitet (weitere Seite, KI-Vorschlag oder Speichern), übernimmt ihn zur manuellen Bearbeitung und hält den automatischen Abschluss an. Die sonstige manuelle Mehrseitenfunktion bleibt erhalten.
+
+ **Lexware** verwendet den vorhandenen Ablauf der Lexware-App für einen einzelnen Beleg mit direktem Upload. Die lokale API benötigt einen eigenen App-Zugang, keinen kopierten Lexware-Anbieterschlüssel. Beide Scanprofile bleiben getrennt konfiguriert.
 
 Anfragen während eines laufenden Vorgangs werden abgewiesen, nicht für später vorgemerkt. Scan- oder Uploadversuche werden bei unklarem Ausgang niemals automatisch wiederholt. Beide Oberflächen weiterhin nicht gleichzeitig für denselben Scanner verwenden; ein nahezu zeitgleicher Start in der separaten Lexware-Oberfläche lässt sich allein durch diese App nicht vollständig ausschließen. Die HP-Anbindung gibt keinen zusätzlichen Port frei.
 

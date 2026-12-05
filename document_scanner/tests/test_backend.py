@@ -464,7 +464,7 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
         self.state.ocr = ocr
         response = await self.post(f"/api/jobs/{job['id']}/suggest", {})
         self.assertEqual(response.status, 200)
-        self.assertEqual((await response.json())["filename"], "2026-12-03_Absender_Brief_Test.pdf")
+        self.assertEqual((await response.json())["filename"], "2026-12-03_Brief_Absender_Test.pdf")
         self.assertEqual(self.state.job(job["id"])["status"], "ready")
         self.assertEqual(list(self.state.archive.iterdir()), [])
 

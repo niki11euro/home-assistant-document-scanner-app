@@ -18,7 +18,7 @@
   const draft = () => state.jobs.find((job) => job.id === state.selectedId && job.status !== "saved") || null;
   const pages = (job) => Array.isArray(job?.pages) ? job.pages.filter((page) => validId(page?.id)) : [];
   const scanning = () => state.jobs.some((job) => job.status === "scanning");
-  const locked = () => !state.connected || !state.csrf || !!state.operation || state.busy || scanning();
+  const locked = () => !state.connected || !state.csrf || !!state.operation || state.busy || scanning() || draft()?.processing === true;
   const requestId = () => {
     if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
     const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -190,7 +190,7 @@
   function schedulePoll() {
     clearTimeout(pollTimer);
     pollTimer = null;
-    const active = scanning() || state.busy || state.pendingPage?.accepted === true;
+    const active = scanning() || state.busy || state.jobs.some((job) => job.processing) || state.pendingPage?.accepted === true;
     if (!active) state.pollStarted = 0;
     if (!active && !state.hpPanel?.enabled) return;
     if (state.pollPaused || document.hidden) return;
@@ -220,9 +220,12 @@
     if (panelInfo) {
       panelInfo.hidden = !state.hpPanel?.enabled;
       panelInfo.textContent = state.hpPanel?.listener?.ready
-        ? "Am Drucker: Dokumente erstellt einen Entwurf. Lexware scannt und lädt den Beleg direkt hoch."
+        ? "Am Drucker: Weitere Dokumente-Scans ergänzen dieselbe PDF. Nach 60 Sekunden Pause oder beim Wechsel zu Lexware wird automatisch mit kurzem KI-Namen gespeichert."
         : "Die Verbindung zur Scantaste am Drucker wird hergestellt. Scannen in dieser App bleibt separat verfügbar.";
-      const panelError = state.hpPanel?.lexware?.error || state.hpPanel?.recent_events?.[0]?.error;
+      const session = state.hpPanel?.document_session;
+      if (session?.phase === "collecting") panelInfo.textContent = `Dokument wird gesammelt. Nächste Seite am Drucker scannen oder ${Math.ceil(session.remaining_seconds || 0)} Sekunden warten: Dann werden alle Seiten automatisch benannt und als PDF gespeichert. Wechsel zu Lexware schließt das Dokument sofort ab.`;
+      if (session?.phase === "finalizing") panelInfo.textContent = "Das Dokument wird mit einem kurzen KI-Namen als PDF gespeichert. Ein neuer Scan am Drucker startet ein neues Dokument; Lexware bleibt separat nutzbar.";
+      const panelError = state.hpPanel?.lexware?.error || session?.error || state.hpPanel?.recent_events?.[0]?.error;
       if (typeof panelError === "string" && panelError) panelInfo.textContent = `Scantaste: ${panelError}`;
     }
     $("page-count").textContent = hasPages ? `${jobPages.length} ${jobPages.length === 1 ? "Seite" : "Seiten"}` : "Keine Seiten";
@@ -232,7 +235,7 @@
     $("add-page-button").hidden = !hasPages;
     $("add-page-button").disabled = controlsLocked || !state.scanEnabled;
     $("scan-indicator").hidden = !(job?.status === "scanning" || state.operation === "scanning" || state.pendingPage?.accepted);
-    $("scan-hint").textContent = !state.scanEnabled && state.loaded ? "Der Scanner ist noch nicht freigegeben." : state.pendingCreate || state.pendingPage ? "Der letzte Auftrag wird geprüft. Starte währenddessen keinen neuen Scan." : job?.status === "scanning" ? "Bitte warte, bis die aktuelle Seite fertig ist." : hasPages ? "Du kannst weitere Seiten ergänzen oder das Dokument speichern." : "Die Vorschau erscheint nach dem Scan.";
+    $("scan-hint").textContent = !state.scanEnabled && state.loaded ? "Der Scanner ist noch nicht freigegeben." : state.pendingCreate || state.pendingPage ? "Der letzte Auftrag wird geprüft. Starte währenddessen keinen neuen Scan." : job?.status === "scanning" ? "Bitte warte, bis die aktuelle Seite fertig ist." : job?.processing ? "Das Dokument wird automatisch benannt und gespeichert." : hasPages ? "Du kannst weitere Seiten ergänzen oder das Dokument speichern. Eine Aktion hier übernimmt einen Drucker-Entwurf zur manuellen Bearbeitung." : "Die Vorschau erscheint nach dem Scan.";
 
     const picker = $("draft-picker");
     const drafts = state.jobs.filter((item) => item.status !== "saved");
@@ -247,7 +250,7 @@
     picker.disabled = !!state.operation || state.busy || scanning() || !!state.pendingCreate || !!state.pendingPage || !!state.pendingSave;
     $("draft-picker-wrap").hidden = drafts.length < 2;
 
-    $("filename").disabled = !job || state.operation === "saving" || !!state.pendingSave;
+    $("filename").disabled = !job || job.processing === true || state.operation === "saving" || !!state.pendingSave;
     const value = job ? nameState(job.id).value : "";
     if ($("filename").value !== value) $("filename").value = value;
     $("ai-section").hidden = !state.aiEnabled;
@@ -324,7 +327,7 @@
       const title = document.createElement("p"); title.className = "saved-name";
       title.textContent = (saved ? job.filename : state.names[job.id]?.value || job.filename) || "Ungespeichertes Dokument";
       const meta = document.createElement("p"); meta.className = "saved-meta";
-      const status = saved ? "Gespeichert" : job.status === "scanning" ? "Scan läuft" : job.status === "error" ? "Scan unterbrochen" : "Noch nicht gespeichert";
+      const status = saved ? (job.error ? "Gespeichert · Name prüfen" : "Gespeichert") : job.processing ? "Wird benannt und gespeichert" : job.status === "scanning" ? "Scan läuft" : job.status === "error" ? "Scan unterbrochen" : "Noch nicht gespeichert";
       const count = pages(job).length;
       const created = typeof job.created_at === "string" ? new Date(job.created_at) : null;
       const date = created && Number.isFinite(created.getTime()) ? ` · ${created.toLocaleString("de-DE", {dateStyle: "short", timeStyle: "short"})}` : "";

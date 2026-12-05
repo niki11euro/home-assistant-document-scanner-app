@@ -328,6 +328,24 @@ async function run() {
   assert.equal(saveLoss.elements["notice-open"].href, "api/jobs/job-1/file");
   passed.push("Lost save response reconciles without resaving");
 
+  const automatic = await setup({initial: [{id: "automatic", request_id: webcrypto.randomUUID(), status: "ready", processing: true, pages: [{id: "page-auto"}]}]});
+  assert.equal(automatic.elements["add-page-button"].disabled, true);
+  assert.equal(automatic.elements["suggest-button"].disabled, true);
+  assert.equal(automatic.elements["save-button"].disabled, true);
+  assert.equal(automatic.elements["filename"].disabled, true);
+  assert.match(automatic.elements["scan-hint"].textContent, /automatisch benannt und gespeichert/);
+  await automatic.ui.scanPage();
+  await automatic.ui.suggestName();
+  await automatic.ui.saveDocument({preventDefault() {}});
+  assert.equal(automatic.server.calls.filter((call) => call.method === "POST").length, 0);
+  automatic.server.jobs[0].status = "saved";
+  automatic.server.jobs[0].processing = false;
+  automatic.server.jobs[0].filename = "2026-12-05_Gewerbeummeldung.pdf";
+  await automatic.ui.refresh();
+  assert.equal(automatic.ui.state.jobs[0].status, "saved");
+  assert.equal(automatic.server.physical, 0);
+  passed.push("Automatic finalization locks edits, reconciles the saved PDF and never starts another scan");
+
   console.log(JSON.stringify({passed: passed.length, checks: passed}, null, 2));
 }
 
