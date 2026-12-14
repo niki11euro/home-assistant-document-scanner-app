@@ -505,7 +505,7 @@
   $("pdf-dialog").addEventListener("close", () => $("pdf-frame").removeAttribute("src"));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
-    else if (!state.pollPaused && (scanning() || state.pendingPage?.accepted)) refresh();
+    else if (!state.pollPaused && (state.hpPanel?.enabled || scanning() || state.busy || state.jobs.some((job) => job.processing) || state.pendingPage?.accepted)) refresh();
   });
   restore();
   render();

@@ -51,15 +51,16 @@ class Element {
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-async function setup({stored = null, initial = []} = {}) {
+async function setup({stored = null, initial = [], hpPanel = null, busy = false} = {}) {
   const elements = {};
   for (const match of html.matchAll(/id="([^"]+)"/g)) elements[match[1]] = new Element();
   const timers = new Map();
+  const documentListeners = {};
   let timerId = 0;
   let jobSequence = 0;
   const local = new Map(stored ? [["private-document-scanner:v1", JSON.stringify(stored)]] : []);
   const server = {
-    jobs: clone(initial), calls: [], physical: 0, replays: new Map(), busy: false,
+    jobs: clone(initial), calls: [], physical: 0, replays: new Map(), busy, hpPanel: clone(hpPanel),
     loseCreate: false, losePageBefore: false, losePageAfter: false, loseSave: false, ai: null,
   };
 
@@ -71,7 +72,8 @@ async function setup({stored = null, initial = []} = {}) {
     if (method !== "GET") assert.equal(options.headers["X-CSRF-Token"], "csrf-test");
     let data;
     if (endpoint === "api/status") {
-      data = {csrf: "csrf-test", scan_enabled: true, ai_enabled: true, busy: server.busy, jobs: clone(server.jobs)};
+      data = {csrf: "csrf-test", scan_enabled: true, ai_enabled: true, busy: server.busy,
+              hp_panel: clone(server.hpPanel), jobs: clone(server.jobs)};
     } else if (endpoint === "api/jobs") {
       let job = server.jobs.find((item) => item.request_id === body.request_id);
       if (!job) {
@@ -113,7 +115,7 @@ async function setup({stored = null, initial = []} = {}) {
       hidden: false,
       getElementById(id) { assert(elements[id], id); return elements[id]; },
       createElement: (tag) => new Element(tag),
-      addEventListener() {},
+      addEventListener(type, handler) { (documentListeners[type] ??= []).push(handler); },
     },
     localStorage: {getItem: (key) => local.get(key) || null, setItem: (key, value) => local.set(key, value)},
     crypto: webcrypto, Uint8Array, fetch, AbortController, console, Date,
@@ -125,7 +127,13 @@ async function setup({stored = null, initial = []} = {}) {
   await flush();
   await flush();
   assert(context.testUI, "Test-only state binding installed");
-  return {ui: context.testUI, elements, server, timers};
+  const visibility = async (hidden) => {
+    context.document.hidden = hidden;
+    for (const handler of documentListeners.visibilitychange || []) handler();
+    await flush();
+    await flush();
+  };
+  return {ui: context.testUI, elements, server, timers, visibility};
 }
 
 function completeScan(test) {
@@ -143,6 +151,59 @@ async function run() {
   assert.equal(test.server.calls.length, 1);
   assert.equal(test.timers.size, 0);
   passed.push("Idle has no periodic reads");
+
+  const printerIdle = await setup({hpPanel: {enabled: true, listener: {ready: true}}});
+  assert.deepEqual([...printerIdle.timers.values()].map((timer) => timer.milliseconds), [3000]);
+  await printerIdle.visibility(true);
+  assert.equal(printerIdle.timers.size, 0);
+  const hiddenCalls = printerIdle.server.calls.length;
+  printerIdle.server.jobs.push({id: "printer-scan", status: "saved", filename: "Druckerscan.pdf", pages: [{id: "printer-page"}]});
+  await printerIdle.visibility(false);
+  assert.equal(printerIdle.server.calls.length, hiddenCalls + 1);
+  assert.equal(printerIdle.ui.state.jobs[0].id, "printer-scan");
+  assert.deepEqual([...printerIdle.timers.values()].map((timer) => timer.milliseconds), [3000]);
+  assert(printerIdle.server.calls.every((call) => call.method === "GET"));
+  assert.equal(printerIdle.server.physical, 0);
+  passed.push("Returning to an HP-enabled idle tab refreshes printer scans and resumes existing 3-second polling");
+
+  const busyResume = await setup({busy: true});
+  await busyResume.visibility(true);
+  assert.equal(busyResume.timers.size, 0);
+  const busyCalls = busyResume.server.calls.length;
+  busyResume.server.busy = false;
+  await busyResume.visibility(false);
+  assert.equal(busyResume.server.calls.length, busyCalls + 1);
+  assert.equal(busyResume.ui.state.busy, false);
+  assert.equal(busyResume.timers.size, 0);
+  assert(busyResume.server.calls.every((call) => call.method === "GET"));
+  passed.push("Returning from a busy tab reconciles completion without starting another operation");
+
+  const processingResume = await setup({initial: [{id: "processing", status: "ready", processing: true, pages: [{id: "processing-page"}]}]});
+  await processingResume.visibility(true);
+  assert.equal(processingResume.timers.size, 0);
+  const processingCalls = processingResume.server.calls.length;
+  await processingResume.visibility(false);
+  assert.equal(processingResume.server.calls.length, processingCalls + 1);
+  assert.deepEqual([...processingResume.timers.values()].map((timer) => timer.milliseconds), [700]);
+  assert(processingResume.server.calls.every((call) => call.method === "GET"));
+  assert.equal(processingResume.server.physical, 0);
+  passed.push("Returning during automatic document processing resumes existing 700-ms status polling");
+
+  const pausedResume = await setup({hpPanel: {enabled: true}});
+  pausedResume.ui.state.pollPaused = true;
+  await pausedResume.visibility(true);
+  const pausedCalls = pausedResume.server.calls.length;
+  await pausedResume.visibility(false);
+  assert.equal(pausedResume.server.calls.length, pausedCalls);
+  assert.equal(pausedResume.timers.size, 0);
+  passed.push("Returning to a paused tab keeps the existing polling pause");
+
+  const idleCalls = test.server.calls.length;
+  await test.visibility(true);
+  await test.visibility(false);
+  assert.equal(test.server.calls.length, idleCalls);
+  assert.equal(test.timers.size, 0);
+  passed.push("Returning to a non-HP idle tab does not introduce periodic status requests");
 
   await test.ui.scanPage();
   assert.equal(test.server.physical, 1);

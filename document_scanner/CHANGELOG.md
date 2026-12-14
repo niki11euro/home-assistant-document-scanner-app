@@ -1,3 +1,8 @@
+# 0.3.1 — 14. Dezember 2026
+
+- Beim Zurückkehren zur sichtbaren Dokumente-Oberfläche wird der Status auch bei aktivierter HP-Scantaste, belegtem Scanner oder automatischer Dokumentverarbeitung aktualisiert.
+- Die bestehenden Abfrageintervalle werden danach fortgesetzt; ausgeblendete Seiten und pausierte Abfragen bleiben angehalten. Es werden ausschließlich Statusdaten abgefragt.
+
 # 0.3.0 — 5. Dezember 2026
 
 - Mehrere Scans am Druckerziel Dokumente ergeben eine gemeinsame PDF. Nach jedem erfolgreichen Seitenscan beginnt eine neue 60-Sekunden-Pause bis zum automatischen Abschluss.
